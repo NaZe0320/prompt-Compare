@@ -7,9 +7,11 @@ import com.example.boardPrompt.post.application.GetPostService;
 import com.example.boardPrompt.post.application.UpdatePostService;
 import com.example.boardPrompt.post.domain.Post;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
+@Validated
 public class PostController {
 
     private final CreatePostService createPostService;
@@ -44,7 +47,7 @@ public class PostController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CreatePostResponse> getById(@PathVariable Long id) {
+    public ResponseEntity<CreatePostResponse> getById(@PathVariable @Min(value = 1, message = "id must be positive") Long id) {
         return getPostService.getById(id)
                 .map(CreatePostResponse::from)
                 .map(ResponseEntity::ok)
@@ -53,9 +56,9 @@ public class PostController {
 
     @PutMapping("/{id}")
     public ResponseEntity<?> update(
-            @PathVariable Long id,
+            @PathVariable @Min(value = 1, message = "id must be positive") Long id,
             @RequestHeader(value = "X-Author-Id", required = false) Long requestAuthorId,
-            @Valid @RequestBody CreatePostRequest request) {
+            @Valid @RequestBody UpdatePostRequest request) {
         if (requestAuthorId == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(java.util.Map.of("error", "Forbidden", "message", "X-Author-Id 헤더가 필요합니다."));
@@ -68,7 +71,7 @@ public class PostController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(
-            @PathVariable Long id,
+            @PathVariable @Min(value = 1, message = "id must be positive") Long id,
             @RequestHeader(value = "X-Author-Id", required = false) Long requestAuthorId) {
         if (requestAuthorId == null) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)

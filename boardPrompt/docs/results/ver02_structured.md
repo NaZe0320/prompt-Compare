@@ -19,6 +19,7 @@
 }
 ```
 - `authorId`: 작성자 식별자 (Long, 필수). 수정/삭제 시 동일 사용자만 가능.
+- **Validation**: `title` 필수, 1~500자. `content` 필수, 1~10000자. `authorId` 필수, 1 이상 양수.
 
 **Response JSON** (201 Created)
 ```json
@@ -34,17 +35,21 @@
 **Error Response JSON** (400 Bad Request – validation)
 ```json
 {
-  "timestamp": "2025-03-10T12:00:00.000+00:00",
-  "status": 400,
   "error": "Bad Request",
+  "message": "Validation failed",
   "errors": [
     {
       "field": "title",
       "message": "title is required"
+    },
+    {
+      "field": "content",
+      "message": "content must be between 1 and 10000 characters"
     }
   ]
 }
 ```
+- `title`: 필수, 1~500자. `content`: 필수, 1~10000자. `authorId`: 필수, 1 이상.
 
 **Error Response JSON** (401 Unauthorized – 인증되지 않은 경우, 현재는 permitAll로 401 없음)
 - 현재 설정: `/api/posts` 는 인증 없이 호출 가능.
@@ -97,7 +102,7 @@
 `GET`
 
 **Path Variable**  
-- `id` – 게시글 ID (Long)
+- `id` – 게시글 ID (Long, 1 이상). 0 또는 음수 시 400 Bad Request.
 
 **Request**  
 - 본문 없음
@@ -127,7 +132,7 @@
 `PUT`
 
 **Path Variable**  
-- `id` – 게시글 ID (Long)
+- `id` – 게시글 ID (Long, 1 이상). 0 또는 음수 시 400 Bad Request.
 
 **Request Header**  
 - `X-Author-Id`: 현재 사용자(작성자) ID (Long, 필수). 작성자와 일치해야 수정 가능.
@@ -139,6 +144,7 @@
   "content": "수정된 본문 내용"
 }
 ```
+- 수정 시 본문에 `authorId` 없음. 검증: title 1~500자, content 1~10000자.
 
 **Response JSON** (200 OK)
 ```json
@@ -153,7 +159,7 @@
 - `createdAt`은 변경되지 않음.
 
 **Error Response** (400 Bad Request)
-- `title` 또는 `content` 누락/빈 값 시 validation 오류 (등록과 동일 형식).
+- `title` 또는 `content` 누락/빈 값/길이 위반 시 validation 오류. 형식은 등록과 동일 (`error`, `message`, `errors` 배열). 규칙: title 1~500자, content 1~10000자.
 
 **Error Response** (403 Forbidden)
 - `X-Author-Id` 헤더가 없거나, 게시글의 작성자(`authorId`)와 일치하지 않을 때.
@@ -178,7 +184,7 @@
 `DELETE`
 
 **Path Variable**  
-- `id` – 게시글 ID (Long)
+- `id` – 게시글 ID (Long, 1 이상). 0 또는 음수 시 400 Bad Request.
 
 **Request Header**  
 - `X-Author-Id`: 현재 사용자(작성자) ID (Long, 필수). 작성자와 일치해야 삭제 가능.
@@ -213,12 +219,13 @@
 - `post/application/GetPostService.java` – 상세 조회 UseCase
 - `post/application/UpdatePostService.java` – 수정 UseCase (작성자 검증)
 - `post/application/DeletePostService.java` – 삭제 UseCase (작성자 검증)
-- `post/presentation/PostController.java` – POST, GET 목록, GET /{id}, PUT /{id}, DELETE /{id} (PUT/DELETE에 X-Author-Id 헤더 사용)
-- `post/presentation/CreatePostRequest.java` – 요청 DTO (`authorId` 필수)
+- `post/presentation/PostController.java` – POST, GET 목록, GET /{id}, PUT /{id}, DELETE /{id} (path variable id @Min(1), PUT은 UpdatePostRequest 사용)
+- `post/presentation/CreatePostRequest.java` – 등록 요청 DTO (title, content, authorId 검증)
+- `post/presentation/UpdatePostRequest.java` – 수정 요청 DTO (title, content 검증)
 - `post/presentation/CreatePostResponse.java` – 응답 DTO (`authorId` 포함)
 - `global/security/SecurityConfig.java` – /api/posts 허용
 - `global/exception/ForbiddenException.java` – 403 예외
-- `global/exception/GlobalExceptionHandler.java` – ForbiddenException → 403 처리
+- `global/exception/GlobalExceptionHandler.java` – MethodArgumentNotValidException·ConstraintViolationException → 400, ForbiddenException → 403
 
 ## Verification steps
 
