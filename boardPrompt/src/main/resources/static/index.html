@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>게시글 목록</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    h1 { margin-bottom: 24px; font-size: 1.5rem; }
+    .actions { margin-bottom: 20px; }
+    .actions a {
+      display: inline-block;
+      padding: 8px 16px;
+      background: #333;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .actions a:hover { background: #555; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background: #f5f5f5;
+      font-weight: 600;
+    }
+    tr:hover { background: #fafafa; }
+    .empty {
+      padding: 40px;
+      text-align: center;
+      color: #666;
+    }
+    .message.error {
+      padding: 12px;
+      background: #ffebee;
+      color: #c62828;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+    .current-user {
+      margin-bottom: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+    }
+    .current-user input { padding: 4px 8px; margin-right: 8px; }
+    .current-user button { padding: 4px 12px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>게시글 목록</h1>
+  <div class="current-user">
+    현재 사용자: <input type="text" id="currentAuthor" placeholder="이름 입력 후 저장" value="">
+    <button type="button" id="saveAuthorBtn">저장</button>
+  </div>
+  <div class="actions">
+    <a href="create-post.html">글쓰기</a>
+  </div>
+  <div id="error" class="message error" style="display: none;"></div>
+  <table>
+    <thead>
+      <tr>
+        <th>번호</th>
+        <th>제목</th>
+        <th>작성자</th>
+        <th>작성일</th>
+      </tr>
+    </thead>
+    <tbody id="list"></tbody>
+  </table>
+
+  <script>
+    const listEl = document.getElementById('list');
+    const errorEl = document.getElementById('error');
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return d.toLocaleString('ko-KR');
+    }
+
+    async function loadList() {
+      errorEl.style.display = 'none';
+      try {
+        const res = await fetch('/api/posts');
+        if (!res.ok) throw new Error('목록을 불러올 수 없습니다.');
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('잘못된 응답입니다.');
+
+        if (data.length === 0) {
+          listEl.innerHTML = '<tr><td colspan="4" class="empty">등록된 글이 없습니다.</td></tr>';
+          return;
+        }
+
+        listEl.innerHTML = data.map(function (post) {
+          var detailUrl = 'post-detail.html?id=' + encodeURIComponent(post.id);
+          return '<tr>' +
+            '<td>' + post.id + '</td>' +
+            '<td><a href="' + detailUrl + '">' + escapeHtml(post.title) + '</a></td>' +
+            '<td>' + escapeHtml(post.authorName || '-') + '</td>' +
+            '<td>' + formatDate(post.createdAt) + '</td>' +
+            '</tr>';
+        }).join('');
+      } catch (err) {
+        errorEl.textContent = err.message || '오류가 발생했습니다.';
+        errorEl.style.display = 'block';
+        listEl.innerHTML = '';
+      }
+    }
+
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    (function initCurrentUser() {
+      var key = 'currentAuthorName';
+      var input = document.getElementById('currentAuthor');
+      var btn = document.getElementById('saveAuthorBtn');
+      if (input) input.value = localStorage.getItem(key) || '';
+      if (btn && input) {
+        btn.addEventListener('click', function () {
+          localStorage.setItem(key, (input.value || '').trim());
+          alert('저장되었습니다.');
+        });
+      }
+    })();
+
+    loadList();
+  </script>
+</body>
+</html>

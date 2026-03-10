@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>게시글 상세</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    .actions { margin-bottom: 20px; }
+    .actions a {
+      display: inline-block;
+      padding: 8px 16px;
+      background: #333;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .actions a:hover { background: #555; }
+    .actions button {
+      display: inline-block;
+      padding: 8px 16px;
+      margin-left: 8px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      background: #c62828;
+      color: #fff;
+    }
+    .actions button:hover { background: #b71c1c; }
+    .actions button:disabled { background: #999; cursor: not-allowed; }
+    .detail {
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .detail-header {
+      padding: 16px 20px;
+      background: #f5f5f5;
+      border-bottom: 1px solid #ddd;
+    }
+    .detail-title { font-size: 1.25rem; font-weight: 600; margin: 0 0 8px 0; }
+    .detail-meta { font-size: 13px; color: #666; }
+    .detail-body {
+      padding: 20px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+    .message.error {
+      padding: 12px;
+      background: #ffebee;
+      color: #c62828;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="actions">
+    <a href="index.html">목록으로</a>
+    <a href="#" id="editLink" style="display: none;">수정</a>
+    <button type="button" id="deleteBtn" style="display: none;">삭제</button>
+  </div>
+  <div id="error" class="message error" style="display: none;"></div>
+  <div id="detail" class="detail" style="display: none;">
+    <div class="detail-header">
+      <h1 class="detail-title" id="postTitle"></h1>
+      <div class="detail-meta">
+        <span id="postAuthor"></span> · <span id="postDate"></span>
+      </div>
+    </div>
+    <div class="detail-body" id="postContent"></div>
+  </div>
+
+  <script>
+    const errorEl = document.getElementById('error');
+    const detailEl = document.getElementById('detail');
+
+    function getQueryId() {
+      var params = new URLSearchParams(window.location.search);
+      return params.get('id');
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      return new Date(iso).toLocaleString('ko-KR');
+    }
+
+    async function loadDetail() {
+      var id = getQueryId();
+      if (!id) {
+        errorEl.textContent = '글 번호가 없습니다.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      errorEl.style.display = 'none';
+      detailEl.style.display = 'none';
+
+      try {
+        var res = await fetch('/api/posts/' + encodeURIComponent(id));
+        if (res.status === 404) {
+          errorEl.textContent = '글이 없거나 삭제되었습니다.';
+          errorEl.style.display = 'block';
+          return;
+        }
+        if (!res.ok) throw new Error('글을 불러올 수 없습니다.');
+        var data = await res.json();
+
+        document.getElementById('postTitle').textContent = data.title || '(제목 없음)';
+        document.getElementById('postAuthor').textContent = data.authorName ? '작성자: ' + data.authorName : '작성자: -';
+        document.getElementById('postDate').textContent = formatDate(data.createdAt);
+        document.getElementById('postContent').textContent = data.content || '';
+
+        detailEl.style.display = 'block';
+        document.title = data.title + ' - 게시글 상세';
+        var postAuthorName = (data.authorName != null ? String(data.authorName).trim() : '');
+        var currentAuthorName = (localStorage.getItem('currentAuthorName') || '').trim();
+        var isAuthor = (postAuthorName === currentAuthorName);
+        var editLink = document.getElementById('editLink');
+        if (editLink) {
+          editLink.href = 'post-edit.html?id=' + encodeURIComponent(id);
+          editLink.style.display = isAuthor ? 'inline-block' : 'none';
+        }
+        var deleteBtn = document.getElementById('deleteBtn');
+        if (deleteBtn) {
+          deleteBtn.style.display = isAuthor ? 'inline-block' : 'none';
+          deleteBtn.onclick = function () { doDelete(id, currentAuthorName); };
+        }
+      } catch (err) {
+        errorEl.textContent = err.message || '오류가 발생했습니다.';
+        errorEl.style.display = 'block';
+      }
+    }
+
+    async function doDelete(id, authorName) {
+      if (!confirm('정말 삭제하시겠습니까?')) return;
+      var deleteBtn = document.getElementById('deleteBtn');
+      if (deleteBtn) deleteBtn.disabled = true;
+      try {
+        var headers = {};
+        if (authorName !== undefined && authorName !== '') headers['X-Author-Name'] = authorName;
+        var res = await fetch('/api/posts/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: headers
+        });
+        if (res.status === 204) {
+          window.location.href = 'index.html';
+          return;
+        }
+        var data = await res.json().catch(function () { return {}; });
+        if (res.status === 404) {
+          errorEl.textContent = '글이 없거나 이미 삭제되었습니다.';
+          errorEl.style.display = 'block';
+        } else if (res.status === 403) {
+          errorEl.textContent = data.message || '작성자만 삭제할 수 있습니다.';
+          errorEl.style.display = 'block';
+        } else {
+          errorEl.textContent = '삭제에 실패했습니다.';
+          errorEl.style.display = 'block';
+        }
+      } catch (err) {
+        errorEl.textContent = err.message || '오류가 발생했습니다.';
+        errorEl.style.display = 'block';
+      } finally {
+        if (deleteBtn) deleteBtn.disabled = false;
+      }
+    }
+
+    loadDetail();
+  </script>
+</body>
+</html>

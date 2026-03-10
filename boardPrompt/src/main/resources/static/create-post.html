@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>게시글 등록</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    h1 { margin-bottom: 24px; font-size: 1.5rem; }
+    .field {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    button {
+      padding: 10px 20px;
+      background: #333;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { background: #555; }
+    button:disabled { background: #999; cursor: not-allowed; }
+    .message {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 4px;
+    }
+    .message.success { background: #e8f5e9; color: #2e7d32; }
+    .message.error { background: #ffebee; color: #c62828; }
+    .field-error {
+      display: block;
+      margin-top: 4px;
+      font-size: 13px;
+      color: #c62828;
+    }
+    .field.invalid input,
+    .field.invalid textarea { border-color: #c62828; }
+    .field .hint { font-size: 12px; color: #666; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <h1>게시글 등록</h1>
+  <form id="postForm">
+    <div class="field" id="fieldTitle">
+      <label for="title">제목 <span class="required">*</span></label>
+      <input type="text" id="title" name="title" maxlength="200" placeholder="제목을 입력하세요">
+      <span class="hint">200자 이내</span>
+      <span class="field-error" id="titleError"></span>
+    </div>
+    <div class="field" id="fieldContent">
+      <label for="content">내용 <span class="required">*</span></label>
+      <textarea id="content" name="content" maxlength="10000" placeholder="내용을 입력하세요"></textarea>
+      <span class="hint">10000자 이내</span>
+      <span class="field-error" id="contentError"></span>
+    </div>
+    <div class="field" id="fieldAuthor">
+      <label for="authorName">작성자</label>
+      <input type="text" id="authorName" name="authorName" maxlength="100" placeholder="작성자명 (선택)">
+      <span class="hint">100자 이내</span>
+      <span class="field-error" id="authorNameError"></span>
+    </div>
+    <button type="submit" id="submitBtn">등록</button>
+  </form>
+  <div id="message" class="message" style="display: none;"></div>
+
+  <script>
+    const form = document.getElementById('postForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const messageEl = document.getElementById('message');
+    const TITLE_MAX = 200;
+    const CONTENT_MAX = 10000;
+    const AUTHOR_MAX = 100;
+
+    function showMessage(text, isError) {
+      messageEl.textContent = text;
+      messageEl.className = 'message ' + (isError ? 'error' : 'success');
+      messageEl.style.display = 'block';
+    }
+
+    function clearFieldErrors() {
+      ['title', 'content', 'authorName'].forEach(function (name) {
+        var el = document.getElementById(name + 'Error');
+        if (el) el.textContent = '';
+        var containerId = name === 'authorName' ? 'fieldAuthor' : 'field' + name.charAt(0).toUpperCase() + name.slice(1);
+        var field = document.getElementById(containerId);
+        if (field) field.classList.remove('invalid');
+      });
+    }
+
+    function setFieldError(fieldId, message) {
+      var errEl = document.getElementById(fieldId + 'Error');
+      var containerId = fieldId === 'authorName' ? 'fieldAuthor' : 'field' + fieldId.charAt(0).toUpperCase() + fieldId.slice(1);
+      var fieldEl = document.getElementById(containerId);
+      if (errEl) errEl.textContent = message || '';
+      if (fieldEl) fieldEl.classList.toggle('invalid', !!message);
+    }
+
+    function validateForm() {
+      clearFieldErrors();
+      var title = document.getElementById('title').value.trim();
+      var content = document.getElementById('content').value.trim();
+      var authorName = document.getElementById('authorName').value.trim();
+      var valid = true;
+      if (!title) {
+        setFieldError('title', '제목은 필수입니다');
+        valid = false;
+      } else if (title.length > TITLE_MAX) {
+        setFieldError('title', '제목은 ' + TITLE_MAX + '자 이하여야 합니다');
+        valid = false;
+      }
+      if (!content) {
+        setFieldError('content', '내용은 필수입니다');
+        valid = false;
+      } else if (content.length > CONTENT_MAX) {
+        setFieldError('content', '내용은 ' + CONTENT_MAX + '자 이하여야 합니다');
+        valid = false;
+      }
+      if (authorName.length > AUTHOR_MAX) {
+        setFieldError('authorName', '작성자명은 ' + AUTHOR_MAX + '자 이하여야 합니다');
+        valid = false;
+      }
+      return valid;
+    }
+
+    form.addEventListener('input', function () { clearFieldErrors(); });
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!validateForm()) return;
+      submitBtn.disabled = true;
+      messageEl.style.display = 'none';
+      clearFieldErrors();
+
+      const payload = {
+        title: document.getElementById('title').value.trim(),
+        content: document.getElementById('content').value.trim(),
+        authorName: document.getElementById('authorName').value.trim() || ''
+      };
+
+      try {
+        const res = await fetch('/api/posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+          showMessage('등록되었습니다. (ID: ' + data.id + ')', false);
+          form.reset();
+        } else {
+          const msg = data.errors && data.errors.length
+            ? data.errors.map(function (err) { return err.message || err.field; }).join(', ')
+            : (data.message || '등록에 실패했습니다.');
+          showMessage(msg, true);
+        }
+      } catch (err) {
+        showMessage('요청 중 오류가 발생했습니다.', true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

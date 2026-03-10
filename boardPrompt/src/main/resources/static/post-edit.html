@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>게시글 수정</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    h1 { margin-bottom: 24px; font-size: 1.5rem; }
+    .field { margin-bottom: 16px; }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    .actions { margin-top: 20px; }
+    .actions a,
+    button {
+      display: inline-block;
+      padding: 10px 20px;
+      margin-right: 8px;
+      background: #333;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    .actions a { background: #666; }
+    .actions a:hover { background: #555; }
+    button:hover { background: #555; }
+    button:disabled { background: #999; cursor: not-allowed; }
+    .message {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 4px;
+    }
+    .message.success { background: #e8f5e9; color: #2e7d32; }
+    .message.error { background: #ffebee; color: #c62828; }
+    .field-error { display: block; margin-top: 4px; font-size: 13px; color: #c62828; }
+    .field.invalid input,
+    .field.invalid textarea { border-color: #c62828; }
+    .field .hint { font-size: 12px; color: #666; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <h1>게시글 수정</h1>
+  <div id="loadError" class="message error" style="display: none;"></div>
+  <form id="postForm" style="display: none;">
+    <div class="field" id="fieldTitle">
+      <label for="title">제목 <span class="required">*</span></label>
+      <input type="text" id="title" name="title" maxlength="200" placeholder="제목을 입력하세요">
+      <span class="hint">200자 이내</span>
+      <span class="field-error" id="titleError"></span>
+    </div>
+    <div class="field" id="fieldContent">
+      <label for="content">내용 <span class="required">*</span></label>
+      <textarea id="content" name="content" maxlength="10000" placeholder="내용을 입력하세요"></textarea>
+      <span class="hint">10000자 이내</span>
+      <span class="field-error" id="contentError"></span>
+    </div>
+    <div class="field" id="fieldAuthor">
+      <label for="authorName">작성자</label>
+      <input type="text" id="authorName" name="authorName" maxlength="100" placeholder="작성자명 (선택)">
+      <span class="hint">100자 이내</span>
+      <span class="field-error" id="authorNameError"></span>
+    </div>
+    <div class="actions">
+      <a href="#" id="backLink">취소</a>
+      <button type="submit" id="submitBtn">저장</button>
+    </div>
+  </form>
+  <div id="submitMessage" class="message" style="display: none;"></div>
+
+  <script>
+    var postId = null;
+    var currentPostAuthorName = '';
+    var formEl = document.getElementById('postForm');
+    var submitBtn = document.getElementById('submitBtn');
+    var loadErrorEl = document.getElementById('loadError');
+    var submitMessageEl = document.getElementById('submitMessage');
+    var backLinkEl = document.getElementById('backLink');
+
+    function getQueryId() {
+      var params = new URLSearchParams(window.location.search);
+      return params.get('id');
+    }
+
+    function showSubmitMessage(text, isError) {
+      submitMessageEl.textContent = text;
+      submitMessageEl.className = 'message ' + (isError ? 'error' : 'success');
+      submitMessageEl.style.display = 'block';
+    }
+
+    var TITLE_MAX = 200;
+    var CONTENT_MAX = 10000;
+    var AUTHOR_MAX = 100;
+
+    function clearFieldErrors() {
+      ['title', 'content', 'authorName'].forEach(function (name) {
+        var el = document.getElementById(name + 'Error');
+        if (el) el.textContent = '';
+        var containerId = name === 'authorName' ? 'fieldAuthor' : 'field' + name.charAt(0).toUpperCase() + name.slice(1);
+        var field = document.getElementById(containerId);
+        if (field) field.classList.remove('invalid');
+      });
+    }
+
+    function setFieldError(fieldId, message) {
+      var errEl = document.getElementById(fieldId + 'Error');
+      var containerId = fieldId === 'authorName' ? 'fieldAuthor' : 'field' + fieldId.charAt(0).toUpperCase() + fieldId.slice(1);
+      var fieldEl = document.getElementById(containerId);
+      if (errEl) errEl.textContent = message || '';
+      if (fieldEl) fieldEl.classList.toggle('invalid', !!message);
+    }
+
+    function validateForm() {
+      clearFieldErrors();
+      var title = document.getElementById('title').value.trim();
+      var content = document.getElementById('content').value.trim();
+      var authorName = document.getElementById('authorName').value.trim();
+      var valid = true;
+      if (!title) {
+        setFieldError('title', '제목은 필수입니다');
+        valid = false;
+      } else if (title.length > TITLE_MAX) {
+        setFieldError('title', '제목은 ' + TITLE_MAX + '자 이하여야 합니다');
+        valid = false;
+      }
+      if (!content) {
+        setFieldError('content', '내용은 필수입니다');
+        valid = false;
+      } else if (content.length > CONTENT_MAX) {
+        setFieldError('content', '내용은 ' + CONTENT_MAX + '자 이하여야 합니다');
+        valid = false;
+      }
+      if (authorName.length > AUTHOR_MAX) {
+        setFieldError('authorName', '작성자명은 ' + AUTHOR_MAX + '자 이하여야 합니다');
+        valid = false;
+      }
+      return valid;
+    }
+
+    async function loadPost() {
+      postId = getQueryId();
+      if (!postId) {
+        loadErrorEl.textContent = '글 번호가 없습니다.';
+        loadErrorEl.style.display = 'block';
+        return;
+      }
+
+      try {
+        var res = await fetch('/api/posts/' + encodeURIComponent(postId));
+        if (res.status === 404) {
+          loadErrorEl.textContent = '글이 없거나 삭제되었습니다.';
+          loadErrorEl.style.display = 'block';
+          return;
+        }
+        if (!res.ok) throw new Error('글을 불러올 수 없습니다.');
+        var data = await res.json();
+
+        var postAuthorName = (data.authorName != null ? String(data.authorName).trim() : '');
+        var currentAuthorName = (localStorage.getItem('currentAuthorName') || '').trim();
+        if (postAuthorName !== currentAuthorName) {
+          loadErrorEl.textContent = '작성자만 수정할 수 있습니다.';
+          loadErrorEl.style.display = 'block';
+          return;
+        }
+
+        document.getElementById('title').value = data.title || '';
+        document.getElementById('content').value = data.content || '';
+        document.getElementById('authorName').value = data.authorName || '';
+        currentPostAuthorName = (localStorage.getItem('currentAuthorName') || '').trim();
+        backLinkEl.href = 'post-detail.html?id=' + encodeURIComponent(postId);
+        formEl.style.display = 'block';
+        document.title = '수정 - ' + (data.title || '게시글');
+      } catch (err) {
+        loadErrorEl.textContent = err.message || '오류가 발생했습니다.';
+        loadErrorEl.style.display = 'block';
+      }
+    }
+
+    formEl.addEventListener('input', function () { clearFieldErrors(); });
+
+    formEl.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!postId) return;
+      if (!validateForm()) return;
+      submitBtn.disabled = true;
+      submitMessageEl.style.display = 'none';
+      clearFieldErrors();
+
+      var payload = {
+        title: document.getElementById('title').value.trim(),
+        content: document.getElementById('content').value.trim(),
+        authorName: document.getElementById('authorName').value.trim() || ''
+      };
+
+      try {
+        var headers = { 'Content-Type': 'application/json' };
+        if (currentPostAuthorName !== undefined) headers['X-Author-Name'] = currentPostAuthorName;
+        var res = await fetch('/api/posts/' + encodeURIComponent(postId), {
+          method: 'PUT',
+          headers: headers,
+          body: JSON.stringify(payload)
+        });
+
+        var data = await res.json().catch(function () { return {}; });
+
+        if (res.ok) {
+          showSubmitMessage('수정되었습니다.', false);
+          backLinkEl.textContent = '상세보기';
+          backLinkEl.href = 'post-detail.html?id=' + encodeURIComponent(postId);
+        } else if (res.status === 403) {
+          showSubmitMessage(data.message || '작성자만 수정할 수 있습니다.', true);
+        } else {
+          var msg = data.errors && data.errors.length
+            ? data.errors.map(function (err) { return err.message || err.field; }).join(', ')
+            : (data.message || '수정에 실패했습니다.');
+          showSubmitMessage(msg, true);
+        }
+      } catch (err) {
+        showSubmitMessage('요청 중 오류가 발생했습니다.', true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    loadPost();
+  </script>
+</body>
+</html>
