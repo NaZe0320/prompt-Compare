@@ -75,6 +75,23 @@
       color: #888;
       margin-top: 0.5rem;
     }
+    .list .meta .action-links {
+      margin-left: 0.5rem;
+    }
+    .list .meta .action-links a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .list .meta .action-links a:hover {
+      text-decoration: underline;
+    }
+    .list .meta .action-links .delete-link {
+      color: #dc2626;
+    }
+    .list .meta .action-links .delete-link:hover {
+      color: #b91c1c;
+    }
     .message {
       margin-top: 1rem;
       padding: 0.75rem 1rem;
@@ -159,13 +176,51 @@
           listEl.style.display = 'block';
           listEl.innerHTML = '';
 
+          var currentAuthorId = null;
+          try { currentAuthorId = localStorage.getItem('currentAuthorId'); } catch (e) {} 
+
           posts.forEach(function (post) {
             var li = document.createElement('li');
+            var isAuthor = post.authorId != null && currentAuthorId != null && String(post.authorId) === String(currentAuthorId);
+            var metaHtml = 'id: ' + escapeHtml(String(post.id)) + ' · ' + formatDate(post.createdAt);
+            if (isAuthor) {
+              metaHtml += '<span class="action-links"> · <a href="/post-edit.html?id=' + encodeURIComponent(post.id) + '">수정</a> · <a href="#" class="delete-link" data-id="' + encodeURIComponent(post.id) + '">삭제</a></span>';
+            }
             li.innerHTML =
               '<span class="title"><a href="/post-detail.html?id=' + encodeURIComponent(post.id) + '">' + escapeHtml(post.title) + '</a></span>' +
               '<div class="content">' + escapeHtml(post.content) + '</div>' +
-              '<div class="meta">id: ' + escapeHtml(String(post.id)) + ' · ' + formatDate(post.createdAt) + '</div>';
+              '<div class="meta">' + metaHtml + '</div>';
             listEl.appendChild(li);
+          });
+
+          listEl.addEventListener('click', function (e) {
+            var target = e.target;
+            if (target.classList.contains('delete-link') && target.getAttribute('data-id')) {
+              e.preventDefault();
+              var postId = target.getAttribute('data-id');
+              if (!confirm('정말 삭제하시겠습니까?')) return;
+              var headers = {};
+              if (currentAuthorId) headers['X-Author-Id'] = currentAuthorId;
+              target.textContent = '삭제 중...';
+              target.style.pointerEvents = 'none';
+              fetch('/api/posts/' + encodeURIComponent(postId), { method: 'DELETE', headers: headers })
+                .then(function (res) {
+                  if (res.status === 204) {
+                    var li = target.closest('li');
+                    if (li) li.remove();
+                  } else {
+                    alert('삭제에 실패했습니다. (status: ' + res.status + ')');
+                    target.textContent = '삭제';
+                  }
+                })
+                .catch(function (err) {
+                  alert('네트워크 오류: ' + err.message);
+                  target.textContent = '삭제';
+                })
+                .finally(function () {
+                  target.style.pointerEvents = '';
+                });
+            }
           });
         })
         .catch(function (err) {

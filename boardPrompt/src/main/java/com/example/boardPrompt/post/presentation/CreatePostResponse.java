@@ -16,13 +16,15 @@ public class CreatePostResponse {
     private String title;
     private String content;
     private LocalDateTime createdAt;
+    private Long authorId;
 
     public static CreatePostResponse from(Post post) {
         return new CreatePostResponse(
                 post.getId(),
                 post.getTitle(),
                 post.getContent(),
-                post.getCreatedAt()
+                post.getCreatedAt(),
+                post.getAuthorId()
         );
     }
 }

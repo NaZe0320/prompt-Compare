@@ -13,8 +13,8 @@ public class CreatePostService {
 
     private final PostRepository postRepository;
 
-    public Post create(String title, String content) {
-        Post post = Post.create(title, content);
+    public Post create(String title, String content, Long authorId) {
+        Post post = Post.create(title, content, authorId);
         return postRepository.save(post);
     }
 }

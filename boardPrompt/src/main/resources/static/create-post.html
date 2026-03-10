@@ -109,6 +109,10 @@
         <label for="content">내용 (content)</label>
         <textarea id="content" name="content" required placeholder="내용을 입력하세요"></textarea>
       </div>
+      <div class="field">
+        <label for="authorId">작성자 ID (authorId)</label>
+        <input type="number" id="authorId" name="authorId" required min="1" placeholder="1" value="1">
+      </div>
       <div class="actions">
         <button type="submit" id="submitBtn">등록</button>
       </div>
@@ -121,6 +125,11 @@
       const form = document.getElementById('postForm');
       const messageEl = document.getElementById('message');
       const submitBtn = document.getElementById('submitBtn');
+
+      try {
+        var saved = localStorage.getItem('currentAuthorId');
+        if (saved) document.getElementById('authorId').value = saved;
+      } catch (e) {}
 
       function showMessage(text, isError, details) {
         messageEl.textContent = '';
@@ -149,19 +158,22 @@
 
         const title = document.getElementById('title').value.trim();
         const content = document.getElementById('content').value.trim();
+        const authorId = parseInt(document.getElementById('authorId').value, 10) || 1;
 
         fetch('/api/posts', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ title: title, content: content })
+          body: JSON.stringify({ title: title, content: content, authorId: authorId })
         })
           .then(function (res) {
             if (res.ok) {
               return res.json().then(function (data) {
                 showMessage('등록되었습니다. (id: ' + data.id + ')', false);
                 form.reset();
+                document.getElementById('authorId').value = data.authorId || authorId;
+                try { localStorage.setItem('currentAuthorId', String(data.authorId != null ? data.authorId : authorId)); } catch (e) {}
               });
             }
             return res.json().then(function (body) {

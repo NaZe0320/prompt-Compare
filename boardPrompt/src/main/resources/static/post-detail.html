@@ -88,8 +88,8 @@
 <body>
   <div class="container">
     <h1>게시글 상세</h1>
-    <div class="nav">
-      <a href="/list-posts.html">목록으로</a> · <a href="#" id="editLink">수정</a> · <a href="#" id="deleteLink" class="delete-link">삭제</a>
+    <div class="nav" id="navLinks">
+      <a href="/list-posts.html">목록으로</a><span id="authorOnlyLinks"> · <a href="#" id="editLink">수정</a> · <a href="#" id="deleteLink" class="delete-link">삭제</a></span>
     </div>
     <div id="content">
       <p class="loading" id="loading">불러오는 중...</p>
@@ -152,7 +152,12 @@
         deleteLink.style.pointerEvents = 'none';
         deleteLink.textContent = '삭제 중...';
 
-        fetch('/api/posts/' + encodeURIComponent(id), { method: 'DELETE' })
+        var currentAuthorId = null;
+        try { currentAuthorId = localStorage.getItem('currentAuthorId'); } catch (e) {}
+        var headers = {};
+        if (currentAuthorId) headers['X-Author-Id'] = currentAuthorId;
+
+        fetch('/api/posts/' + encodeURIComponent(id), { method: 'DELETE', headers: headers })
           .then(function (res) {
             if (res.status === 204) {
               detailEl.style.display = 'none';
@@ -210,6 +215,14 @@
           titleEl.textContent = post.title;
           metaEl.textContent = 'id: ' + post.id + ' · ' + formatDate(post.createdAt);
           contentEl.textContent = post.content || '';
+
+          var currentAuthorId = null;
+          try { currentAuthorId = localStorage.getItem('currentAuthorId'); } catch (e) {}
+          var isAuthor = post.authorId != null && currentAuthorId != null && String(post.authorId) === String(currentAuthorId);
+          var authorOnlyEl = document.getElementById('authorOnlyLinks');
+          if (authorOnlyEl) {
+            authorOnlyEl.style.display = isAuthor ? 'inline' : 'none';
+          }
         })
         .catch(function (err) {
           showMessage(err.message || '네트워크 오류', 'error');

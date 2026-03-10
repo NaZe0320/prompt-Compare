@@ -27,7 +27,11 @@ public class PostController {
 
     @PostMapping
     public ResponseEntity<CreatePostResponse> create(@Valid @RequestBody CreatePostRequest request) {
-        Post post = createPostService.create(request.getTitle(), request.getContent());
+        Post post = createPostService.create(
+                request.getTitle(),
+                request.getContent(),
+                request.getAuthorId()
+        );
         return ResponseEntity.status(HttpStatus.CREATED).body(CreatePostResponse.from(post));
     }
 
@@ -48,18 +52,29 @@ public class PostController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<CreatePostResponse> update(
+    public ResponseEntity<?> update(
             @PathVariable Long id,
+            @RequestHeader(value = "X-Author-Id", required = false) Long requestAuthorId,
             @Valid @RequestBody CreatePostRequest request) {
-        return updatePostService.update(id, request.getTitle(), request.getContent())
+        if (requestAuthorId == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(java.util.Map.of("error", "Forbidden", "message", "X-Author-Id 헤더가 필요합니다."));
+        }
+        return updatePostService.update(id, request.getTitle(), request.getContent(), requestAuthorId)
                 .map(CreatePostResponse::from)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        return deletePostService.delete(id)
+    public ResponseEntity<?> delete(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Author-Id", required = false) Long requestAuthorId) {
+        if (requestAuthorId == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(java.util.Map.of("error", "Forbidden", "message", "X-Author-Id 헤더가 필요합니다."));
+        }
+        return deletePostService.delete(id, requestAuthorId)
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
     }

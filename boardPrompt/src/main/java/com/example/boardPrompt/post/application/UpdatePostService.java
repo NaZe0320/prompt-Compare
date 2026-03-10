@@ -1,5 +1,6 @@
 package com.example.boardPrompt.post.application;
 
+import com.example.boardPrompt.global.exception.ForbiddenException;
 import com.example.boardPrompt.post.domain.Post;
 import com.example.boardPrompt.post.infrastructure.PostRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,11 +16,16 @@ public class UpdatePostService {
 
     private final PostRepository postRepository;
 
-    public Optional<Post> update(Long id, String title, String content) {
-        return postRepository.findById(id)
-                .map(post -> {
-                    post.update(title, content);
-                    return postRepository.save(post);
-                });
+    public Optional<Post> update(Long id, String title, String content, Long requestAuthorId) {
+        Post post = postRepository.findById(id)
+                .orElse(null);
+        if (post == null) {
+            return Optional.empty();
+        }
+        if (post.getAuthorId() == null || !post.getAuthorId().equals(requestAuthorId)) {
+            throw new ForbiddenException("작성자만 수정할 수 있습니다.");
+        }
+        post.update(title, content);
+        return Optional.of(postRepository.save(post));
     }
 }

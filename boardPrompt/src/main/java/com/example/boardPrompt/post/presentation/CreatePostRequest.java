@@ -1,6 +1,7 @@
 package com.example.boardPrompt.post.presentation;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -17,4 +18,7 @@ public class CreatePostRequest {
 
     @NotBlank(message = "content is required")
     private String content;
+
+    @NotNull(message = "authorId is required")
+    private Long authorId;
 }

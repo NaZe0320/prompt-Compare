@@ -26,14 +26,18 @@ public class Post {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    private Post(String title, String content) {
+    @Column(name = "author_id", nullable = true)
+    private Long authorId;
+
+    private Post(String title, String content, Long authorId) {
         this.title = title;
         this.content = content;
+        this.authorId = authorId;
         this.createdAt = LocalDateTime.now();
     }
 
-    public static Post create(String title, String content) {
-        return new Post(title, content);
+    public static Post create(String title, String content, Long authorId) {
+        return new Post(title, content, authorId);
     }
 
     public void update(String title, String content) {

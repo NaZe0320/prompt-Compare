@@ -206,6 +206,15 @@
           messageEl.style.display = 'none';
           editForm.style.display = 'block';
 
+          var currentAuthorId = null;
+          try { currentAuthorId = localStorage.getItem('currentAuthorId'); } catch (e) {}
+          var isAuthor = post.authorId != null && currentAuthorId != null && String(post.authorId) === String(currentAuthorId);
+          if (!isAuthor) {
+            editForm.style.display = 'none';
+            showMessage('작성자만 수정할 수 있습니다.', 'error');
+            return;
+          }
+
           document.getElementById('title').value = post.title || '';
           document.getElementById('content').value = post.content || '';
           navDetail.href = '/post-detail.html?id=' + encodeURIComponent(post.id);
@@ -224,11 +233,14 @@
         var title = document.getElementById('title').value.trim();
         var content = document.getElementById('content').value.trim();
 
+        var currentAuthorId = null;
+        try { currentAuthorId = localStorage.getItem('currentAuthorId'); } catch (e) {}
+        var headers = { 'Content-Type': 'application/json' };
+        if (currentAuthorId) headers['X-Author-Id'] = currentAuthorId;
+
         fetch('/api/posts/' + encodeURIComponent(currentId), {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          },
+          headers: headers,
           body: JSON.stringify({ title: title, content: content })
         })
           .then(function (res) {
