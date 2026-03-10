@@ -38,6 +38,12 @@
     .nav a:hover {
       text-decoration: underline;
     }
+    .nav .delete-link {
+      color: #dc2626;
+    }
+    .nav .delete-link:hover {
+      color: #b91c1c;
+    }
     .meta {
       font-size: 0.85rem;
       color: #888;
@@ -66,6 +72,11 @@
       color: #64748b;
       border: 1px solid #e2e8f0;
     }
+    .message.success {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
     .loading {
       color: #64748b;
     }
@@ -78,7 +89,7 @@
   <div class="container">
     <h1>게시글 상세</h1>
     <div class="nav">
-      <a href="/list-posts.html">목록으로</a> · <a href="#" id="editLink">수정</a>
+      <a href="/list-posts.html">목록으로</a> · <a href="#" id="editLink">수정</a> · <a href="#" id="deleteLink" class="delete-link">삭제</a>
     </div>
     <div id="content">
       <p class="loading" id="loading">불러오는 중...</p>
@@ -131,6 +142,46 @@
       if (id) {
         document.getElementById('editLink').href = '/post-edit.html?id=' + encodeURIComponent(id);
       }
+
+      document.getElementById('deleteLink').addEventListener('click', function (e) {
+        e.preventDefault();
+        if (!id || id.trim() === '') return;
+        if (!confirm('정말 삭제하시겠습니까?')) return;
+
+        var deleteLink = document.getElementById('deleteLink');
+        deleteLink.style.pointerEvents = 'none';
+        deleteLink.textContent = '삭제 중...';
+
+        fetch('/api/posts/' + encodeURIComponent(id), { method: 'DELETE' })
+          .then(function (res) {
+            if (res.status === 204) {
+              detailEl.style.display = 'none';
+              loadingEl.style.display = 'none';
+              messageEl.textContent = '삭제되었습니다. ';
+              messageEl.className = 'message success';
+              messageEl.style.display = 'block';
+              var link = document.createElement('a');
+              link.href = '/list-posts.html';
+              link.textContent = '목록으로 이동';
+              link.style.color = '#2563eb';
+              link.style.fontWeight = '600';
+              messageEl.appendChild(link);
+              return;
+            }
+            if (res.status === 404) {
+              showMessage('게시글을 찾을 수 없습니다.', 'error');
+            } else {
+              showMessage('삭제에 실패했습니다. (status: ' + res.status + ')', 'error');
+            }
+          })
+          .catch(function (err) {
+            showMessage('네트워크 오류: ' + err.message, 'error');
+          })
+          .finally(function () {
+            deleteLink.style.pointerEvents = '';
+            deleteLink.textContent = '삭제';
+          });
+      });
 
       if (!id || id.trim() === '') {
         showMessage('글 번호가 없습니다. 목록에서 글을 선택해 주세요.', 'empty');

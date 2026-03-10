@@ -1,6 +1,7 @@
 package com.example.boardPrompt.post.presentation;
 
 import com.example.boardPrompt.post.application.CreatePostService;
+import com.example.boardPrompt.post.application.DeletePostService;
 import com.example.boardPrompt.post.application.GetPostListService;
 import com.example.boardPrompt.post.application.GetPostService;
 import com.example.boardPrompt.post.application.UpdatePostService;
@@ -22,6 +23,7 @@ public class PostController {
     private final GetPostListService getPostListService;
     private final GetPostService getPostService;
     private final UpdatePostService updatePostService;
+    private final DeletePostService deletePostService;
 
     @PostMapping
     public ResponseEntity<CreatePostResponse> create(@Valid @RequestBody CreatePostRequest request) {
@@ -53,5 +55,12 @@ public class PostController {
                 .map(CreatePostResponse::from)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        return deletePostService.delete(id)
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.notFound().build();
     }
 }

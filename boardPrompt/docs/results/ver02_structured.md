@@ -150,6 +150,28 @@
 
 ---
 
+### 게시글 삭제
+
+**Endpoint**  
+`DELETE /api/posts/{id}`
+
+**HTTP Method**  
+`DELETE`
+
+**Path Variable**  
+- `id` – 게시글 ID (Long)
+
+**Request**  
+- 본문 없음
+
+**Response** (204 No Content)
+- 성공 시 본문 없음.
+
+**Error Response** (404 Not Found)
+- 존재하지 않는 `id`인 경우 404.
+
+---
+
 ## Files created or modified
 
 - `post/domain/Post.java` – 게시글 엔티티, `update(title, content)` 추가
@@ -158,7 +180,8 @@
 - `post/application/GetPostListService.java` – 목록 조회 UseCase (최신순)
 - `post/application/GetPostService.java` – 상세 조회 UseCase
 - `post/application/UpdatePostService.java` – 수정 UseCase
-- `post/presentation/PostController.java` – POST, GET 목록, GET /{id}, PUT /{id}
+- `post/application/DeletePostService.java` – 삭제 UseCase
+- `post/presentation/PostController.java` – POST, GET 목록, GET /{id}, PUT /{id}, DELETE /{id}
 - `post/presentation/CreatePostRequest.java` – 요청 DTO
 - `post/presentation/CreatePostResponse.java` – 응답 DTO (등록·목록 공용)
 - `global/security/SecurityConfig.java` – /api/posts 허용
@@ -185,3 +208,7 @@
 **수정**
 8. `PUT http://localhost:8080/api/posts/1` + body `{"title":"수정제목","content":"수정내용"}` → 200과 수정된 게시글 JSON 확인
 9. 존재하지 않는 id로 PUT 시 404 확인
+
+**삭제**
+10. `DELETE http://localhost:8080/api/posts/1` → 204 No Content 확인
+11. 존재하지 않는 id로 DELETE 시 404 확인
