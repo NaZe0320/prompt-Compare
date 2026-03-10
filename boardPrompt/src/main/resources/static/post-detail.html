@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>게시글 상세</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      margin: 0;
+      padding: 2rem;
+      background: #f5f5f5;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    h1 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.5rem;
+      color: #333;
+    }
+    .nav {
+      margin-bottom: 1.5rem;
+    }
+    .nav a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .nav a:hover {
+      text-decoration: underline;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 1.25rem;
+    }
+    .content {
+      color: #333;
+      font-size: 1rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .message {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+    .message.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .message.empty {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+    .loading {
+      color: #64748b;
+    }
+    #detail {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>게시글 상세</h1>
+    <div class="nav">
+      <a href="/list-posts.html">목록으로</a>
+    </div>
+    <div id="content">
+      <p class="loading" id="loading">불러오는 중...</p>
+      <div id="detail">
+        <h2 id="postTitle" class="title"></h2>
+        <div id="postMeta" class="meta"></div>
+        <div id="postContent" class="content"></div>
+      </div>
+      <div id="message" class="message" role="alert" aria-live="polite" style="display: none;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var loadingEl = document.getElementById('loading');
+      var detailEl = document.getElementById('detail');
+      var messageEl = document.getElementById('message');
+      var titleEl = document.getElementById('postTitle');
+      var metaEl = document.getElementById('postMeta');
+      var contentEl = document.getElementById('postContent');
+
+      function showMessage(text, className) {
+        loadingEl.style.display = 'none';
+        detailEl.style.display = 'none';
+        messageEl.textContent = text;
+        messageEl.className = 'message ' + (className || '');
+        messageEl.style.display = 'block';
+      }
+
+      function formatDate(isoString) {
+        if (!isoString) return '-';
+        var d = new Date(isoString);
+        return d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0') + ' ' +
+          String(d.getHours()).padStart(2, '0') + ':' +
+          String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var id = params.get('id');
+
+      if (!id || id.trim() === '') {
+        showMessage('글 번호가 없습니다. 목록에서 글을 선택해 주세요.', 'empty');
+        loadingEl.style.display = 'none';
+        return;
+      }
+
+      fetch('/api/posts/' + encodeURIComponent(id), { method: 'GET' })
+        .then(function (res) {
+          if (res.status === 404) {
+            showMessage('게시글을 찾을 수 없습니다.', 'error');
+            return null;
+          }
+          if (!res.ok) {
+            throw new Error('불러올 수 없습니다. (status: ' + res.status + ')');
+          }
+          return res.json();
+        })
+        .then(function (post) {
+          if (!post) return;
+
+          loadingEl.style.display = 'none';
+          messageEl.style.display = 'none';
+          detailEl.style.display = 'block';
+
+          titleEl.textContent = post.title;
+          metaEl.textContent = 'id: ' + post.id + ' · ' + formatDate(post.createdAt);
+          contentEl.textContent = post.content || '';
+        })
+        .catch(function (err) {
+          showMessage(err.message || '네트워크 오류', 'error');
+        });
+    })();
+  </script>
+</body>
+</html>

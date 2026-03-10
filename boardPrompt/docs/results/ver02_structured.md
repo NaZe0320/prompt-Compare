@@ -83,13 +83,43 @@
 
 ---
 
+### 게시글 상세 조회
+
+**Endpoint**  
+`GET /api/posts/{id}`
+
+**HTTP Method**  
+`GET`
+
+**Path Variable**  
+- `id` – 게시글 ID (Long)
+
+**Request**  
+- 본문 없음
+
+**Response JSON** (200 OK)
+```json
+{
+  "id": 1,
+  "title": "제목 예시",
+  "content": "본문 내용 예시",
+  "createdAt": "2025-03-10T12:00:00"
+}
+```
+
+**Error Response** (404 Not Found)
+- 존재하지 않는 `id`인 경우 404, 본문은 서버 기본 형식.
+
+---
+
 ## Files created or modified
 
 - `post/domain/Post.java` – 게시글 엔티티
 - `post/infrastructure/PostRepository.java` – JPA Repository, `findAllByOrderByCreatedAtDesc()` 추가
 - `post/application/CreatePostService.java` – 등록 UseCase
 - `post/application/GetPostListService.java` – 목록 조회 UseCase (최신순)
-- `post/presentation/PostController.java` – POST /api/posts, GET /api/posts
+- `post/application/GetPostService.java` – 상세 조회 UseCase
+- `post/presentation/PostController.java` – POST /api/posts, GET /api/posts, GET /api/posts/{id}
 - `post/presentation/CreatePostRequest.java` – 요청 DTO
 - `post/presentation/CreatePostResponse.java` – 응답 DTO (등록·목록 공용)
 - `global/security/SecurityConfig.java` – /api/posts 허용
@@ -108,3 +138,7 @@
 
 **목록 조회**
 5. `GET http://localhost:8080/api/posts` 호출 시 200과 함께 게시글 배열(최신순) 확인
+
+**상세 조회**
+6. `GET http://localhost:8080/api/posts/1` 호출 시 200과 단일 게시글 JSON 확인
+7. `GET http://localhost:8080/api/posts/99999`(존재하지 않는 id) 호출 시 404 확인

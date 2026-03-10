@@ -56,6 +56,13 @@
       color: #333;
       margin-bottom: 0.35rem;
     }
+    .list .title a {
+      color: #2563eb;
+      text-decoration: none;
+    }
+    .list .title a:hover {
+      text-decoration: underline;
+    }
     .list .content {
       color: #555;
       font-size: 0.95rem;
@@ -155,7 +162,7 @@
           posts.forEach(function (post) {
             var li = document.createElement('li');
             li.innerHTML =
-              '<span class="title">' + escapeHtml(post.title) + '</span>' +
+              '<span class="title"><a href="/post-detail.html?id=' + encodeURIComponent(post.id) + '">' + escapeHtml(post.title) + '</a></span>' +
               '<div class="content">' + escapeHtml(post.content) + '</div>' +
               '<div class="meta">id: ' + escapeHtml(String(post.id)) + ' · ' + formatDate(post.createdAt) + '</div>';
             listEl.appendChild(li);
