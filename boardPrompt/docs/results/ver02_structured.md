@@ -1,0 +1,71 @@
+# 게시글 등록 API (구조화 프롬프트 결과)
+
+## API Summary
+
+### 게시글 등록
+
+**Endpoint**  
+`POST /api/posts`
+
+**HTTP Method**  
+`POST`
+
+**Request JSON**
+```json
+{
+  "title": "제목 예시",
+  "content": "본문 내용 예시"
+}
+```
+
+**Response JSON** (201 Created)
+```json
+{
+  "id": 1,
+  "title": "제목 예시",
+  "content": "본문 내용 예시",
+  "createdAt": "2025-03-10T12:00:00"
+}
+```
+
+**Error Response JSON** (400 Bad Request – validation)
+```json
+{
+  "timestamp": "2025-03-10T12:00:00.000+00:00",
+  "status": 400,
+  "error": "Bad Request",
+  "errors": [
+    {
+      "field": "title",
+      "message": "title is required"
+    }
+  ]
+}
+```
+
+**Error Response JSON** (401 Unauthorized – 인증되지 않은 경우, 현재는 permitAll로 401 없음)
+- 현재 설정: `/api/posts` 는 인증 없이 호출 가능.
+
+---
+
+## Files created or modified
+
+- `post/domain/Post.java` – 게시글 엔티티
+- `post/infrastructure/PostRepository.java` – JPA Repository
+- `post/application/CreatePostService.java` – 등록 UseCase
+- `post/presentation/PostController.java` – POST /api/posts 컨트롤러
+- `post/presentation/CreatePostRequest.java` – 요청 DTO
+- `post/presentation/CreatePostResponse.java` – 응답 DTO
+- `global/security/SecurityConfig.java` – /api/posts 허용
+
+## Verification steps
+
+1. 애플리케이션 실행: `./gradlew bootRun` (또는 IDE에서 `BoardPromptApplication` 실행)
+2. 요청 예시:
+   ```bash
+   curl -X POST http://localhost:8080/api/posts \
+     -H "Content-Type: application/json" \
+     -d "{\"title\":\"첫 글\",\"content\":\"내용\"}"
+   ```
+3. 201 응답과 함께 `id`, `title`, `content`, `createdAt` 포함된 JSON 확인
+4. `title` 또는 `content` 없이 요청 시 400 응답 확인
