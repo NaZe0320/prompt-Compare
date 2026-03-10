@@ -48,14 +48,50 @@
 
 ---
 
+### 게시글 목록 조회
+
+**Endpoint**  
+`GET /api/posts`
+
+**HTTP Method**  
+`GET`
+
+**Request**  
+- Query parameter 없음 (본문 없음)
+
+**Response JSON** (200 OK)
+```json
+[
+  {
+    "id": 2,
+    "title": "최신 글",
+    "content": "가장 최근 내용",
+    "createdAt": "2025-03-10T14:00:00"
+  },
+  {
+    "id": 1,
+    "title": "제목 예시",
+    "content": "본문 내용 예시",
+    "createdAt": "2025-03-10T12:00:00"
+  }
+]
+```
+- 최신순 정렬(createdAt 내림차순).
+
+**Error Response**
+- 목록 조회는 별도 validation 없음. 4xx/5xx 시 서버 기본 에러 형식.
+
+---
+
 ## Files created or modified
 
 - `post/domain/Post.java` – 게시글 엔티티
-- `post/infrastructure/PostRepository.java` – JPA Repository
+- `post/infrastructure/PostRepository.java` – JPA Repository, `findAllByOrderByCreatedAtDesc()` 추가
 - `post/application/CreatePostService.java` – 등록 UseCase
-- `post/presentation/PostController.java` – POST /api/posts 컨트롤러
+- `post/application/GetPostListService.java` – 목록 조회 UseCase (최신순)
+- `post/presentation/PostController.java` – POST /api/posts, GET /api/posts
 - `post/presentation/CreatePostRequest.java` – 요청 DTO
-- `post/presentation/CreatePostResponse.java` – 응답 DTO
+- `post/presentation/CreatePostResponse.java` – 응답 DTO (등록·목록 공용)
 - `global/security/SecurityConfig.java` – /api/posts 허용
 
 ## Verification steps
@@ -69,3 +105,6 @@
    ```
 3. 201 응답과 함께 `id`, `title`, `content`, `createdAt` 포함된 JSON 확인
 4. `title` 또는 `content` 없이 요청 시 400 응답 확인
+
+**목록 조회**
+5. `GET http://localhost:8080/api/posts` 호출 시 200과 함께 게시글 배열(최신순) 확인

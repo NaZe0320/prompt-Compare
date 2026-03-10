@@ -1,6 +1,7 @@
 package com.example.boardPrompt.post.presentation;
 
 import com.example.boardPrompt.post.application.CreatePostService;
+import com.example.boardPrompt.post.application.GetPostListService;
 import com.example.boardPrompt.post.domain.Post;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -8,16 +9,27 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
 public class PostController {
 
     private final CreatePostService createPostService;
+    private final GetPostListService getPostListService;
 
     @PostMapping
     public ResponseEntity<CreatePostResponse> create(@Valid @RequestBody CreatePostRequest request) {
         Post post = createPostService.create(request.getTitle(), request.getContent());
         return ResponseEntity.status(HttpStatus.CREATED).body(CreatePostResponse.from(post));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<CreatePostResponse>> list() {
+        List<CreatePostResponse> body = getPostListService.getList().stream()
+                .map(CreatePostResponse::from)
+                .toList();
+        return ResponseEntity.ok(body);
     }
 }

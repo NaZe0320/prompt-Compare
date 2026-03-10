@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>게시글 목록</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      margin: 0;
+      padding: 2rem;
+      background: #f5f5f5;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    h1 {
+      margin: 0 0 1rem 0;
+      font-size: 1.5rem;
+      color: #333;
+    }
+    .nav {
+      margin-bottom: 1.5rem;
+    }
+    .nav a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .nav a:hover {
+      text-decoration: underline;
+    }
+    .list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .list li {
+      padding: 1rem 0;
+      border-bottom: 1px solid #eee;
+    }
+    .list li:last-child {
+      border-bottom: none;
+    }
+    .list .title {
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: #333;
+      margin-bottom: 0.35rem;
+    }
+    .list .content {
+      color: #555;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .list .meta {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 0.5rem;
+    }
+    .message {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+    .message.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .message.empty {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+    .loading {
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>게시글 목록</h1>
+    <div class="nav">
+      <a href="/create-post.html">글쓰기</a>
+    </div>
+    <div id="content">
+      <p class="loading" id="loading">불러오는 중...</p>
+      <ul class="list" id="list" style="display: none;"></ul>
+      <div id="message" class="message" role="alert" aria-live="polite" style="display: none;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var listEl = document.getElementById('list');
+      var loadingEl = document.getElementById('loading');
+      var messageEl = document.getElementById('message');
+
+      function showMessage(text, className) {
+        loadingEl.style.display = 'none';
+        listEl.style.display = 'none';
+        messageEl.textContent = text;
+        messageEl.className = 'message ' + (className || '');
+        messageEl.style.display = 'block';
+      }
+
+      function formatDate(isoString) {
+        if (!isoString) return '-';
+        var d = new Date(isoString);
+        return d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0') + ' ' +
+          String(d.getHours()).padStart(2, '0') + ':' +
+          String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      fetch('/api/posts', { method: 'GET' })
+        .then(function (res) {
+          if (!res.ok) {
+            throw new Error('목록을 불러올 수 없습니다. (status: ' + res.status + ')');
+          }
+          return res.json();
+        })
+        .then(function (posts) {
+          loadingEl.style.display = 'none';
+          messageEl.style.display = 'none';
+
+          if (!posts || posts.length === 0) {
+            showMessage('등록된 게시글이 없습니다.', 'empty');
+            return;
+          }
+
+          listEl.style.display = 'block';
+          listEl.innerHTML = '';
+
+          posts.forEach(function (post) {
+            var li = document.createElement('li');
+            li.innerHTML =
+              '<span class="title">' + escapeHtml(post.title) + '</span>' +
+              '<div class="content">' + escapeHtml(post.content) + '</div>' +
+              '<div class="meta">id: ' + escapeHtml(String(post.id)) + ' · ' + formatDate(post.createdAt) + '</div>';
+            listEl.appendChild(li);
+          });
+        })
+        .catch(function (err) {
+          showMessage(err.message || '네트워크 오류', 'error');
+        });
+    })();
+  </script>
+</body>
+</html>
