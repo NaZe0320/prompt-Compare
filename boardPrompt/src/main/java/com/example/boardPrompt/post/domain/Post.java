@@ -35,4 +35,9 @@ public class Post {
     public static Post create(String title, String content) {
         return new Post(title, content);
     }
+
+    public void update(String title, String content) {
+        this.title = title;
+        this.content = content;
+    }
 }

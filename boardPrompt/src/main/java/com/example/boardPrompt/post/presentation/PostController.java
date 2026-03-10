@@ -3,6 +3,7 @@ package com.example.boardPrompt.post.presentation;
 import com.example.boardPrompt.post.application.CreatePostService;
 import com.example.boardPrompt.post.application.GetPostListService;
 import com.example.boardPrompt.post.application.GetPostService;
+import com.example.boardPrompt.post.application.UpdatePostService;
 import com.example.boardPrompt.post.domain.Post;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ public class PostController {
     private final CreatePostService createPostService;
     private final GetPostListService getPostListService;
     private final GetPostService getPostService;
+    private final UpdatePostService updatePostService;
 
     @PostMapping
     public ResponseEntity<CreatePostResponse> create(@Valid @RequestBody CreatePostRequest request) {
@@ -38,6 +40,16 @@ public class PostController {
     @GetMapping("/{id}")
     public ResponseEntity<CreatePostResponse> getById(@PathVariable Long id) {
         return getPostService.getById(id)
+                .map(CreatePostResponse::from)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<CreatePostResponse> update(
+            @PathVariable Long id,
+            @Valid @RequestBody CreatePostRequest request) {
+        return updatePostService.update(id, request.getTitle(), request.getContent())
                 .map(CreatePostResponse::from)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

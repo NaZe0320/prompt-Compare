@@ -112,14 +112,53 @@
 
 ---
 
+### 게시글 수정
+
+**Endpoint**  
+`PUT /api/posts/{id}`
+
+**HTTP Method**  
+`PUT`
+
+**Path Variable**  
+- `id` – 게시글 ID (Long)
+
+**Request JSON**
+```json
+{
+  "title": "수정된 제목",
+  "content": "수정된 본문 내용"
+}
+```
+
+**Response JSON** (200 OK)
+```json
+{
+  "id": 1,
+  "title": "수정된 제목",
+  "content": "수정된 본문 내용",
+  "createdAt": "2025-03-10T12:00:00"
+}
+```
+- `createdAt`은 변경되지 않음.
+
+**Error Response** (400 Bad Request)
+- `title` 또는 `content` 누락/빈 값 시 validation 오류 (등록과 동일 형식).
+
+**Error Response** (404 Not Found)
+- 존재하지 않는 `id`인 경우 404.
+
+---
+
 ## Files created or modified
 
-- `post/domain/Post.java` – 게시글 엔티티
+- `post/domain/Post.java` – 게시글 엔티티, `update(title, content)` 추가
 - `post/infrastructure/PostRepository.java` – JPA Repository, `findAllByOrderByCreatedAtDesc()` 추가
 - `post/application/CreatePostService.java` – 등록 UseCase
 - `post/application/GetPostListService.java` – 목록 조회 UseCase (최신순)
 - `post/application/GetPostService.java` – 상세 조회 UseCase
-- `post/presentation/PostController.java` – POST /api/posts, GET /api/posts, GET /api/posts/{id}
+- `post/application/UpdatePostService.java` – 수정 UseCase
+- `post/presentation/PostController.java` – POST, GET 목록, GET /{id}, PUT /{id}
 - `post/presentation/CreatePostRequest.java` – 요청 DTO
 - `post/presentation/CreatePostResponse.java` – 응답 DTO (등록·목록 공용)
 - `global/security/SecurityConfig.java` – /api/posts 허용
@@ -142,3 +181,7 @@
 **상세 조회**
 6. `GET http://localhost:8080/api/posts/1` 호출 시 200과 단일 게시글 JSON 확인
 7. `GET http://localhost:8080/api/posts/99999`(존재하지 않는 id) 호출 시 404 확인
+
+**수정**
+8. `PUT http://localhost:8080/api/posts/1` + body `{"title":"수정제목","content":"수정내용"}` → 200과 수정된 게시글 JSON 확인
+9. 존재하지 않는 id로 PUT 시 404 확인

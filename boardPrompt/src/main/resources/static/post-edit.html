@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>게시글 수정</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Malgun Gothic', sans-serif;
+      margin: 0;
+      padding: 2rem;
+      background: #f5f5f5;
+    }
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    h1 {
+      margin: 0 0 1.5rem 0;
+      font-size: 1.5rem;
+      color: #333;
+    }
+    .nav {
+      margin-bottom: 1rem;
+    }
+    .nav a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .nav a:hover {
+      text-decoration: underline;
+    }
+    .field {
+      margin-bottom: 1.25rem;
+    }
+    label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-weight: 600;
+      color: #444;
+    }
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    .actions {
+      margin-top: 1.5rem;
+    }
+    button {
+      padding: 0.6rem 1.25rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: #2563eb;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+    .message {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+    .message.success {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .message.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .message.empty {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+    .message ul {
+      margin: 0.35rem 0 0 0;
+      padding-left: 1.25rem;
+    }
+    .loading {
+      color: #64748b;
+    }
+    #editForm {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>게시글 수정</h1>
+    <div class="nav">
+      <a href="/list-posts.html" id="navList">목록으로</a>
+      <span id="navDetailWrap" style="display: none;"> · <a href="#" id="navDetail">상세보기</a></span>
+    </div>
+    <div id="content">
+      <p class="loading" id="loading">불러오는 중...</p>
+      <form id="editForm">
+        <div class="field">
+          <label for="title">제목 (title)</label>
+          <input type="text" id="title" name="title" required placeholder="제목을 입력하세요">
+        </div>
+        <div class="field">
+          <label for="content">내용 (content)</label>
+          <textarea id="content" name="content" required placeholder="내용을 입력하세요"></textarea>
+        </div>
+        <div class="actions">
+          <button type="submit" id="submitBtn">수정</button>
+        </div>
+      </form>
+      <div id="message" class="message" role="alert" aria-live="polite" style="display: none;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var loadingEl = document.getElementById('loading');
+      var editForm = document.getElementById('editForm');
+      var messageEl = document.getElementById('message');
+      var submitBtn = document.getElementById('submitBtn');
+      var navDetailWrap = document.getElementById('navDetailWrap');
+      var navDetail = document.getElementById('navDetail');
+
+      var currentId = null;
+
+      function showMessage(text, className, details) {
+        loadingEl.style.display = 'none';
+        editForm.style.display = 'none';
+        messageEl.textContent = '';
+        messageEl.className = 'message ' + (className || '');
+        messageEl.style.display = 'block';
+        messageEl.appendChild(document.createTextNode(text));
+        if (details && details.length) {
+          var ul = document.createElement('ul');
+          details.forEach(function (d) {
+            var li = document.createElement('li');
+            li.textContent = d;
+            ul.appendChild(li);
+          });
+          messageEl.appendChild(ul);
+        }
+      }
+
+      function hideMessage() {
+        messageEl.style.display = 'none';
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var id = params.get('id');
+
+      if (!id || id.trim() === '') {
+        showMessage('글 번호가 없습니다. 목록에서 글을 선택해 주세요.', 'empty');
+        loadingEl.style.display = 'none';
+        return;
+      }
+
+      fetch('/api/posts/' + encodeURIComponent(id), { method: 'GET' })
+        .then(function (res) {
+          if (res.status === 404) {
+            showMessage('게시글을 찾을 수 없습니다.', 'error');
+            return null;
+          }
+          if (!res.ok) {
+            throw new Error('불러올 수 없습니다. (status: ' + res.status + ')');
+          }
+          return res.json();
+        })
+        .then(function (post) {
+          if (!post) return;
+
+          currentId = post.id;
+          loadingEl.style.display = 'none';
+          messageEl.style.display = 'none';
+          editForm.style.display = 'block';
+
+          document.getElementById('title').value = post.title || '';
+          document.getElementById('content').value = post.content || '';
+          navDetail.href = '/post-detail.html?id=' + encodeURIComponent(post.id);
+          navDetailWrap.style.display = 'inline';
+        })
+        .catch(function (err) {
+          showMessage(err.message || '네트워크 오류', 'error');
+        });
+
+      editForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!currentId) return;
+        hideMessage();
+        submitBtn.disabled = true;
+
+        var title = document.getElementById('title').value.trim();
+        var content = document.getElementById('content').value.trim();
+
+        fetch('/api/posts/' + encodeURIComponent(currentId), {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ title: title, content: content })
+        })
+          .then(function (res) {
+            if (res.ok) {
+              return res.json().then(function (data) {
+                messageEl.textContent = '';
+                messageEl.className = 'message success';
+                messageEl.style.display = 'block';
+                messageEl.appendChild(document.createTextNode('수정되었습니다.'));
+                editForm.style.display = 'block';
+                var link = document.createElement('a');
+                link.href = '/post-detail.html?id=' + encodeURIComponent(data.id);
+                link.textContent = ' 상세보기';
+                link.style.marginLeft = '0.5rem';
+                link.style.color = '#2563eb';
+                link.style.fontWeight = '600';
+                messageEl.appendChild(link);
+              });
+            }
+            if (res.status === 404) {
+              showMessage('게시글을 찾을 수 없습니다.', 'error');
+              return;
+            }
+            return res.json().then(function (body) {
+              var details = [];
+              if (body.errors && Array.isArray(body.errors)) {
+                body.errors.forEach(function (err) {
+                  details.push((err.field || '') + ': ' + (err.message || err.defaultMessage || ''));
+                });
+              }
+              showMessage(body.message || body.error || '수정에 실패했습니다.', 'error', details.length ? details : null);
+              editForm.style.display = 'block';
+            }).catch(function () {
+              showMessage('수정에 실패했습니다. (status: ' + res.status + ')', 'error');
+              editForm.style.display = 'block';
+            });
+          })
+          .catch(function (err) {
+            showMessage('네트워크 오류: ' + err.message, 'error');
+            editForm.style.display = 'block';
+          })
+          .finally(function () {
+            submitBtn.disabled = false;
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

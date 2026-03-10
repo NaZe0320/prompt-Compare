@@ -78,7 +78,7 @@
   <div class="container">
     <h1>게시글 상세</h1>
     <div class="nav">
-      <a href="/list-posts.html">목록으로</a>
+      <a href="/list-posts.html">목록으로</a> · <a href="#" id="editLink">수정</a>
     </div>
     <div id="content">
       <p class="loading" id="loading">불러오는 중...</p>
@@ -127,6 +127,10 @@
 
       var params = new URLSearchParams(window.location.search);
       var id = params.get('id');
+
+      if (id) {
+        document.getElementById('editLink').href = '/post-edit.html?id=' + encodeURIComponent(id);
+      }
 
       if (!id || id.trim() === '') {
         showMessage('글 번호가 없습니다. 목록에서 글을 선택해 주세요.', 'empty');
